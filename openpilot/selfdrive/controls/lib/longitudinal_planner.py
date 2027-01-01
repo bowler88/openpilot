@@ -131,11 +131,10 @@ class LongitudinalPlanner(LongitudinalPlannerSP):
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])
     self.output_should_stop = any(should_stop for _, _, should_stop in candidates)
 
-    # Build braking up gradually after a low speed gas override behind a lead
+    # Build braking up gradually after a low speed gas override
     if self.CP.openpilotLongitudinalControl:
-      leads = [lead for lead in (sm['radarState'].leadOne, sm['radarState'].leadTwo) if lead.present]
-      output_a_target = self.gas_release_ramp.update(output_a_target, v_ego, sm['carState'].gasPressed, leads,
-                                                     allowed=not (self.fcw or sm['controlsState'].forceDecel))
+      output_a_target = self.gas_release_ramp.update(output_a_target, v_ego, sm['carState'].gasPressed,
+                                                     allowed=sm['selfdriveState'].enabled and not (self.fcw or sm['controlsState'].forceDecel))
     self.output_a_target = np.clip(output_a_target, ACCEL_MIN, ACCEL_MAX)
 
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
